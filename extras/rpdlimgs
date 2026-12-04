@@ -1,0 +1,16 @@
+#!/bin/bash
+
+rqdate=$1
+dldir=$2
+dldir=${dldir:-.}
+mypath=$(dirname "$(realpath $0)")
+
+for arch in armhf arm64
+do
+    for imgtype in lite default # full
+    do
+	[ "$imgtype" == "default" ] && imgtypesw="" || imgtypesw="--imgtype $imgtype"
+	echo "> GET date:$rqdate arch:$arch imgtype:$imgtype"
+	$mypath/rpimgdl download --imgdate $rqdate --arch $arch --saveto $dldir $imgtypesw
+    done
+done
