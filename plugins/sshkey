@@ -51,7 +51,7 @@ then
     fi
     if [ "$import__pubkey" != "" ]
     then
-	[ -f $import__pubkeykey ] || logtobothex "? Plugin $pfx: Import pubkey file '$import__pubkey' not found"
+	[ -f $import__pubkey ] || logtobothex "? Plugin $pfx: Import pubkey file '$import__pubkey' not found"
 	logtoboth "> Plugin $pfx: Copy import-pubkey file '$import__pubkey' to $assetdir"
 	cp $import__pubkey $assetdir
     fi
