@@ -81,7 +81,7 @@ phase=$1
 pfx="$(basename $0)"     #For messages
 args="$2"
 loadparams
-vldargs="|burndev|burnfilefile|cryptname|fslabel|fstype|keydisk-id|keyfile|keyfile-location|mountpoint|nbde-server|nocreate|nonint|nopwd|partname|passphrase|"
+vldargs="|burndev|burnfilefile|cryptname|fslabel|fstype|keydisk-id|keyfile|keyfile-cleanup|keyfile-location|mountpoint|nbde-server|nocreate|nonint|nopwd|partname|passphrase|"
 rqdargs="|cryptname|fstype|partname|"
 assetdir="$SDMPT/etc/sdm/assets/$pfx"
 
@@ -133,8 +133,8 @@ then
 	then
 	    logtoboth "% Plugin $pfx: Copy keyfile '$keyfile' to /root"
 	    cp $keyfile /root
+	    chmod 400 /root/$(basename $keyfile)
 	fi
-	chmod 400 /root/$(basename $keyfile)
     fi
 
     # Don't allow nbde and usb keydisk. Trying to sync 2 asynchronous systemd services is darn near impossible
@@ -198,7 +198,7 @@ then
     if [ "$keyfile" != "" ]
     then
 	kfn=$(basename $keyfile)
-	kf=/root/$kfn
+	[ "$keyfile__location" == "root" ] && kf=/root/$kfn || kf=$keyfile
     fi
     if [ ! -v nocreate ]
     then
@@ -437,6 +437,17 @@ EOF
 	systemctl enable $mountsvc.mount $dirname-unmount.service
     fi
     logtoboth "> Plugin $pfx: Reboot the system when ready"
+    if [ -v keyfile__cleanup ] && [[ "$keyfile__location" != "root" ]]
+    then
+	# If keyfile location isn't /root and it's empty then remove the containing directory
+	dirname=$(dirname $keyfile)
+	if [ "$dirname" != "/root" ]
+	then
+	    logtoboth "> Plugin $pfx: Clean up keyfile '$keyfile' per keyfile-cleanup"
+	    rm -f $keyfile
+	    compgen -G "$dirname/*" > /dev/null || { logtoboth "> Plugin $pfx: Remove empty keyfile directory '$dirname'" ; rm -rf $dirname ; }
+	fi
+    fi
 fi
 
 exit
