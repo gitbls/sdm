@@ -25,7 +25,7 @@ function p0copyfile() {
     # so it can be moved to its destination with the correct
     # protection and owner
     #
-    local src=$1 dest=$2 owner=$3 mode=$4 mkdirif=$5 phase=$6 flistnm=$7
+    local src=$1 dest=$2 owner=$3 mode=$4 mkdirif=$5 phase=$6 flistnm=$7 fremove=$8
     local bn=$(basename $src) spath=$(dirname $src)
     local dbn0="$SDMPT/$dest/$bn" dbn="$dest/$bn"
     local dirflag difflag=0 asrc
@@ -85,6 +85,7 @@ then
         mv $dbn $dbn.sdm
     fi
     cp -a /etc/sdm/assets/copyfile/$spath/$bn $dest
+    [ $fremove -eq 1 ] && { logtoboth "> Plugin $pfx: Remove file '/etc/sdm/assets/copyfile/$spath/$bn'" ; rm -f /etc/sdm/assets/copyfile/$spath/$bn ; }
 fi
 EOF
 	chmod 755 $runfile
@@ -114,6 +115,9 @@ then
 fi
 EOF
 	fi
+	cat >> $runfile <<EOF
+exit 0
+EOF
     fi
 }
 
@@ -152,7 +156,7 @@ phase=$1
 pfx="$(basename $0)"     #For messages
 args="$2"
 loadparams
-vldargs="|from|to|filelist|chown|chmod|mkdirif|runphase|"
+vldargs="|from|to|filelist|chown|chmod|mkdirif|runphase|remove|"
 rqdargs=""
 assetdir="$SDMPT/etc/sdm/assets/copyfile"
 
@@ -183,10 +187,11 @@ then
 	fi
     fi
     mkdir -p $assetdir
+    [ -v remove ] && fremove=1 || fremove=0
     if [[ "$from" != "" ]] && [[ "$to" != "" ]]
     then
 	[ -v mkdirif ] && mkdirif="yes"
-	p0copyfile "$from" "$to" "$chown" "$chmod" "$mkdirif" $runphase ""
+	p0copyfile "$from" "$to" "$chown" "$chmod" "$mkdirif" "$runphase" "" $fremove
     fi
     if [ "$filelist" != "" ]
     then
@@ -214,7 +219,7 @@ then
 			fi
 		    fi
 		    [ -v mkdirif ] && mkdirif="yes"
-		    p0copyfile "$from" "$to" "$chown" "$chmod" "$mkdirif" "$runphase" "$flistnm"
+		    p0copyfile "$from" "$to" "$chown" "$chmod" "$mkdirif" "$runphase" "$flistnm" $fremove
 		fi
 	    done < $filelist
 	else
